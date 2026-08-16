@@ -4,14 +4,16 @@ Tests for PortManager
 Run with:
     pytest test_ports_manager.py -v
 """
-import json, os
+
+import json
 
 import pytest
 
-from modules.ports_manager import PortsManager
 import modules.ports_manager as ports_manager_module
+from modules.ports_manager import PortsManager
 
 PORTS_FILE = "PORTS_FILE"
+
 
 @pytest.fixture
 def ports_file(tmp_path, monkeypatch):
@@ -22,12 +24,13 @@ def ports_file(tmp_path, monkeypatch):
     monkeypatch.setattr(ports_manager_module, PORTS_FILE, tmp_file)
     return tmp_file
 
+
 @pytest.fixture
 def manager(ports_file):
     return PortsManager()
 
 
-class TestAllocatePort():
+class TestAllocatePort:
     def test_allocation_successful(self, manager):
         port = manager.allocate("1")
         assert manager.registry[str(port)]
@@ -39,7 +42,7 @@ class TestAllocatePort():
             manager.allocate("too_much")
 
 
-class TestHeartBeat():
+class TestHeartBeat:
     def test_wrong_id(self, manager):
         port = manager.allocate("1")
         assert manager.heartbeat(str(port), "0") is False
@@ -52,7 +55,7 @@ class TestHeartBeat():
         assert manager.heartbeat(0, 0) is False
 
 
-class TestReapDead():
+class TestReapDead:
     def test_reaping_dead_port(self, manager):
         manager.heartbeat_timeout = 0
         port = manager.allocate("1")
@@ -77,13 +80,15 @@ class TestReapDead():
         manager.reap_dead()
         assert port in manager.registry
 
-class TestReleasePort():
+
+class TestReleasePort:
     def test_release_port(self, manager):
         port = manager.allocate("1")
         manager.release_port(port)
         assert port not in manager.registry
 
-class TestLoadAndReconcile():
+
+class TestLoadAndReconcile:
     def test_loads_valid_json(self, manager, tmp_path):
         registry_path = tmp_path / "registry.json"
         registry_path.write_text(json.dumps({"5000": {"owner_id": "1"}}))
@@ -127,7 +132,7 @@ class TestLoadAndReconcile():
         assert corrupt_files[0].read_text() == original_content
 
 
-class TestCrashRecovery():
+class TestCrashRecovery:
     def test_load_and_reconcile_after_instance_deletion(self, tmp_path):
         registry_path = tmp_path / "registry.json"
 

@@ -1,8 +1,13 @@
-import json, os, tempfile, threading, time
+import json
+import os
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PORTS_FILE = BASE_DIR / "data" / "ports.json"
+
 
 class PortsManager:
     """
@@ -13,7 +18,10 @@ class PortsManager:
     self.registry = {port : {"owner_id"       : owner_id,
                              "last_heartbeat" : time.time}}
     """
-    def __init__(self, registry_path=None, port_range=(5000, 6000), heartbeat_timeout=60):
+
+    def __init__(
+        self, registry_path=None, port_range=(5000, 6000), heartbeat_timeout=60
+    ):
         self.registry_path = registry_path or PORTS_FILE
         self.port_range = port_range
         self._lock = threading.Lock()
@@ -28,7 +36,7 @@ class PortsManager:
                 if port not in used:
                     self.registry[port] = {
                         "owner_id": owner_id,
-                        "last_heartbeat": time.time()
+                        "last_heartbeat": time.time(),
                     }
                     self._save()
                     return port
@@ -47,8 +55,11 @@ class PortsManager:
         """Called periodically to free ports"""
         with self._lock:
             now = time.time()
-            dead = [p for p, e in self.registry.items()
-                    if now - e["last_heartbeat"] > self.heartbeat_timeout]
+            dead = [
+                p
+                for p, e in self.registry.items()
+                if now - e["last_heartbeat"] > self.heartbeat_timeout
+            ]
             for p in dead:
                 del self.registry[p]
             if dead:
@@ -65,10 +76,10 @@ class PortsManager:
             with os.fdopen(fd, "w") as f:
                 json.dump(self.registry, f)
             os.replace(tmp_path, self.registry_path)
-        except Exception as e:
+        except Exception:
             os.unlink(tmp_path)
-            raise e
-        
+            raise
+
     def _load_and_reconcile(self) -> dict:
         try:
             with open(self.registry_path) as f:
@@ -80,5 +91,6 @@ class PortsManager:
             os.replace(self.registry_path, corrupt_path)
             return {}
         return raw
+
 
 ports_manager = PortsManager()
