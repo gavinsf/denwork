@@ -1,7 +1,8 @@
 import json, os, tempfile, threading, time
 from pathlib import Path
 
-PORTS_FILE = Path("../data/ports.json")
+BASE_DIR = Path(__file__).resolve().parent.parent
+PORTS_FILE = BASE_DIR / "data" / "ports.json"
 
 class PortsManager:
     """
@@ -12,8 +13,8 @@ class PortsManager:
     self.registry = {port : {"owner_id"       : owner_id,
                              "last_heartbeat" : time.time}}
     """
-    def __init__(self, port_range=(5000, 6000), heartbeat_timeout=15):
-        self.registry_path = PORTS_FILE
+    def __init__(self, registry_path=PORTS_FILE, port_range=(5000, 6000), heartbeat_timeout=60):
+        self.registry_path = registry_path
         self.port_range = port_range
         self._lock = threading.Lock()
         self.registry = self._load_and_reconcile()
@@ -32,7 +33,7 @@ class PortsManager:
                     return port
             raise RuntimeError("no free ports")
 
-    def heartbeat(self, port: int, owner_id: str) -> bool:
+    def heartbeat(self, port: str, owner_id: str) -> bool:
         with self._lock:
             entry = self.registry.get(port)
             if not entry or entry["owner_id"] != owner_id:
@@ -43,7 +44,7 @@ class PortsManager:
 
     def reap_dead(self):
         """Called periodically to free ports"""
-        with self._lock():
+        with self._lock:
             now = time.time()
             dead = [p for p, e in self.registry.items()
                     if now - e["last_heartbeat"] > self.heartbeat_timeout]
