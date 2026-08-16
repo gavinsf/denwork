@@ -69,7 +69,7 @@ class TestReapDead():
             assert port in manager.registry
         manager.reap_dead()
         for port in ports:
-            assert str(port) not in manager.registry
+            assert port not in manager.registry
 
     def test_port_still_alive(self, manager):
         port = manager.allocate("1")

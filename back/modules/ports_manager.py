@@ -13,8 +13,8 @@ class PortsManager:
     self.registry = {port : {"owner_id"       : owner_id,
                              "last_heartbeat" : time.time}}
     """
-    def __init__(self, registry_path=PORTS_FILE, port_range=(5000, 6000), heartbeat_timeout=60):
-        self.registry_path = registry_path
+    def __init__(self, registry_path=None, port_range=(5000, 6000), heartbeat_timeout=60):
+        self.registry_path = registry_path or PORTS_FILE
         self.port_range = port_range
         self._lock = threading.Lock()
         self.registry = self._load_and_reconcile()
@@ -24,6 +24,7 @@ class PortsManager:
         with self._lock:
             used = set(self.registry)
             for port in range(*self.port_range):
+                port = str(port)
                 if port not in used:
                     self.registry[port] = {
                         "owner_id": owner_id,
